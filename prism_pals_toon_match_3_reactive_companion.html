@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Prism Pals - Toon Match-3 & Reactive Companion</title>
+    <!-- Tailwind CSS for utility layout framing -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- FontAwesome for UI icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom UI UX Design System Stylesheet -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-[#120d26] text-white select-none">
+    <!-- WebGL Canvas Container -->
+    <div id="canvas-container" class="relative w-full h-full min-h-screen"></div>
+
+    <!-- UI Overlay Header (Single Sleek Row matching game ply.png) -->
+    <div id="game-header" class="hidden fixed top-2 sm:top-4 left-0 w-full px-3 sm:px-6 pointer-events-none flex justify-between items-center z-20 max-w-4xl mx-auto inset-x-0">
+        <!-- Left Pill Widget: Avatar, Level, Target & Fullness Meter -->
+        <div class="hud-card-left p-1.5 sm:p-2 px-3 sm:px-5 pointer-events-auto flex items-center gap-2 sm:gap-4 shadow-2xl shrink-0">
+            <!-- Pal Avatar Image -->
+            <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-full border-2 border-[#00f0b5] overflow-hidden flex items-center justify-center bg-[#0b081a] p-0.5 shrink-0">
+                <img src="assets/dragon.png" alt="Dragon Avatar" class="w-full h-full object-contain">
+            </div>
+
+            <!-- Pal Stats & Fullness Bar -->
+            <div class="flex flex-col gap-0.5">
+                <div class="flex items-center gap-2">
+                    <span id="level-badge" class="text-[9px] sm:text-[10px] font-black uppercase tracking-wide text-[#0b081a] bg-[#00f0b5] px-2 py-0.5 rounded-full">LEVEL 1</span>
+                    <span id="pal-mood-text" class="text-[10px] sm:text-xs font-black text-[#ffcc00] tracking-wide">PAL: HUNGRY</span>
+                </div>
+                <div class="text-[10px] sm:text-xs text-white font-black tracking-wide whitespace-nowrap">
+                    Target: <span id="target-score-text" class="text-white font-bold">800</span>
+                </div>
+            </div>
+
+            <!-- Fullness Meter Bar -->
+            <div class="flex flex-col items-end gap-0.5 ml-1 sm:ml-3">
+                <span class="text-[9px] font-black text-[#00f0b5] tracking-widest uppercase">FULLNESS</span>
+                <div class="w-16 sm:w-28 bg-black/80 rounded-full h-3 sm:h-3.5 border border-[#00f0b5]/50 overflow-hidden p-0.5">
+                    <div id="target-progress-bar" class="bg-gradient-to-r from-[#ff3344] via-[#ffcc00] to-[#00f0b5] h-full w-0 rounded-full transition-all duration-300"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Widgets: Time, Score, Action Buttons (All on Single Line) -->
+        <div class="flex items-center gap-1.5 sm:gap-3 pointer-events-auto shrink-0">
+            <!-- TIME Box -->
+            <div class="hud-time-box px-2.5 sm:px-3 py-1.5 flex flex-col items-center justify-center min-w-[55px] sm:min-w-[80px]">
+                <span class="text-[9px] font-black text-[#ffcc00] tracking-widest uppercase">TIME</span>
+                <span id="timer-text" class="text-sm sm:text-lg font-black text-[#ff3355] font-mono leading-none mt-0.5">00:60</span>
+            </div>
+
+            <!-- SCORE Box -->
+            <div class="hud-score-box px-3 sm:px-3.5 py-1.5 flex flex-col items-center justify-center min-w-[65px] sm:min-w-[90px] relative">
+                <span class="text-[9px] font-black text-[#ff3388] tracking-widest uppercase">SCORE</span>
+                <span id="score-text" class="text-sm sm:text-lg font-black text-[#ffcc00] leading-none mt-0.5">0</span>
+                <div id="combo-badge" class="hidden absolute -bottom-3 bg-gradient-to-r from-[#ff3388] to-[#aa33ff] text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-lg text-center border border-white/40 animate-bounce">
+                    CASCADE 1x
+                </div>
+            </div>
+
+            <!-- Sound & Pause Buttons -->
+            <button id="sound-btn" class="hud-circle-btn w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-sm sm:text-base" title="Toggle Sound">
+                <i class="fa-solid fa-volume-high"></i>
+            </button>
+            <button id="pause-btn" class="hud-circle-btn w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-base sm:text-lg" title="Pause Game">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN MENU OVERLAY (BUILT DIRECTLY WITH CLEANED USER ART ASSETS) -->
+    <div id="main-menu-overlay" class="fixed inset-0 z-40 bg-[#0c071e]/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="max-w-md w-full menu-card-outer relative overflow-hidden">
+            <div class="menu-card-inner text-center flex flex-col items-center">
+
+                <!-- Top Mascot Badge with User's Dragon Character -->
+                <div class="user-mascot-badge mb-2.5 z-10 shadow-lg">
+                    <img src="assets/dragon.png" alt="Dragon Mascot" class="w-16 h-16 object-contain">
+                </div>
+
+                <!-- User's Exact PRISM PALS Logo Asset -->
+                <img src="assets/logo.png" alt="PRISM PALS" class="user-logo-img mb-1.5 z-10">
+
+                <p class="text-xs sm:text-sm text-slate-100 mb-4 max-w-xs font-bold leading-snug drop-shadow z-10">
+                    Feed your reactive dragon companion by matching colorful toon gems!
+                </p>
+
+                <!-- Level Selector Header -->
+                <div class="w-full mb-2.5 z-10 flex justify-between items-center px-1">
+                    <span class="text-xs sm:text-sm font-black text-[#f7c825] uppercase tracking-wide drop-shadow-[0_2px_0_#000]">SELECT SANCTUARY LEVEL</span>
+                    <span id="unlocked-text" class="text-[10px] sm:text-xs uppercase tracking-wider px-3 py-1 unlocked-pill-tag">UNLOCKED 1/10</span>
+                </div>
+
+                <!-- Level Buttons Row (5 per row) -->
+                <div id="level-buttons-container" class="grid grid-cols-5 gap-2 w-full mb-4 z-10">
+                    <!-- Dynamic Level Buttons -->
+                </div>
+
+                <!-- Selected Level Info Box -->
+                <div class="w-full level-info-card-pink-chamfer p-3.5 sm:p-4 mb-5 text-left flex justify-between items-center z-10">
+                    <div class="flex flex-col gap-1">
+                        <div id="selected-level-name" class="font-black text-[#f7c825] text-sm sm:text-base drop-shadow-[0_1.5px_0_#000]">Level 1: Cozy Garden</div>
+                        <div class="text-xs text-slate-200 font-bold">Target Fullness: <span id="selected-level-target" class="text-[#32e09c] font-black">800 pts</span></div>
+                    </div>
+                    <div class="text-right flex flex-col gap-0.5">
+                        <span class="text-[10px] text-[#ff2a75] font-black tracking-widest uppercase">TIME LIMIT</span>
+                        <div id="selected-level-time" class="font-black text-[#32e09c] text-lg sm:text-xl leading-none">60s</div>
+                    </div>
+                </div>
+
+                <!-- User's Exact Green Button Asset + Play Icon + Text -->
+                <button id="start-game-btn" class="w-full user-btn-cta z-10">
+                    <img src="assets/icon_play.png" alt="Play" class="w-7 h-7 object-contain transform translate-y-[-1px]">
+                    <span class="user-btn-text">FEED THE PAL</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAUSE OVERLAY -->
+    <div id="pause-overlay" class="hidden fixed inset-0 z-40 bg-[#120d26]/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="max-w-xs w-full toon-box p-6 text-center flex flex-col gap-3 border-4 border-[#ffd166]">
+            <h2 class="text-2xl font-black text-[#ffd166] mb-0.5">PAL IS WAITING</h2>
+            <p class="text-xs text-slate-300 font-medium mb-2">Take a breather, your dragon is patiently looking at you!</p>
+            <button id="resume-btn" class="py-3 toon-btn-pal font-black text-base rounded-2xl transition active:scale-95">Resume</button>
+            <button id="restart-btn" class="py-3 bg-[#251745] hover:bg-[#32205c] font-black text-[#38d9a9] border-2 border-[#38d9a9]/60 rounded-2xl transition active:scale-95">Restart Level</button>
+            <button id="quit-btn" class="py-3 bg-[#4a1224] hover:bg-[#5c172d] font-black text-[#ff758f] border-2 border-[#ff758f]/60 rounded-2xl transition active:scale-95">Main Menu</button>
+        </div>
+    </div>
+
+    <!-- LEVEL COMPLETE / GAME OVER OVERLAY -->
+    <div id="end-level-overlay" class="hidden fixed inset-0 z-40 bg-[#120d26]/90 backdrop-blur-xl flex items-center justify-center p-4">
+        <div class="max-w-sm w-full toon-box p-6 text-center flex flex-col items-center relative border-4 border-[#38d9a9]">
+            <div id="end-modal-icon" class="w-20 h-20 bg-gradient-to-tr from-[#0ca678] to-[#ffd166] rounded-3xl flex items-center justify-center shadow-lg mb-3 text-4xl border-2 border-white/40 glow-pulse">
+                🏆
+            </div>
+            <h2 id="end-modal-title" class="text-3xl font-black text-[#ffd166] mb-1">LEVEL COMPLETE!</h2>
+            <p id="end-modal-subtitle" class="text-xs text-[#a0f0d6] font-bold mb-4">Your Pal is full and super happy!</p>
+
+            <div class="w-full bg-[#130a2a] border-2 border-[#38d9a9]/50 rounded-2xl p-4 mb-5 flex justify-around text-center shadow-inner">
+                <div>
+                    <span class="text-[10px] text-[#38d9a9] uppercase font-black">Final Score</span>
+                    <div id="end-final-score" class="text-2xl font-black text-[#ffd166]">1,250</div>
+                </div>
+                <div class="border-r border-[#38d9a9]/30"></div>
+                <div>
+                    <span class="text-[10px] text-[#38d9a9] uppercase font-black">Target Goal</span>
+                    <div id="end-target-score" class="text-2xl font-black text-slate-300">800</div>
+                </div>
+            </div>
+
+            <button id="end-primary-btn" class="w-full py-3.5 toon-btn-pal font-black text-lg rounded-2xl transition active:scale-95 mb-2">
+                NEXT LEVEL
+            </button>
+            <button id="end-secondary-btn" class="w-full py-2.5 bg-[#251745] hover:bg-[#32205c] font-black text-[#38d9a9] border-2 border-[#38d9a9]/60 rounded-2xl transition text-sm active:scale-95">
+                MAIN MENU
+            </button>
+        </div>
+    </div>
+
+    <!-- Floating Popups Container -->
+    <div id="popups-container" class="fixed inset-0 pointer-events-none z-30"></div>
+
+    <!-- Modular Game Scripts -->
+    <script src="js/config.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/shader.js"></script>
+    <script src="js/render.js"></script>
+    <script src="js/companion.js"></script>
+    <script src="js/fx.js"></script>
+    <script src="js/grid.js"></script>
+    <script src="js/input.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
